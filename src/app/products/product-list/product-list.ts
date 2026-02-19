@@ -5,6 +5,7 @@ import { ProductService } from '../product-service';
 import { Router, RouterLink } from '@angular/router';
 import { Observable, EMPTY, combineLatest, Subscription, tap, catchError, startWith, count, map, debounceTime, filter } from 'rxjs';
 import { FormControl } from '@angular/forms';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 @Component({
   selector: 'app-product-list',
@@ -17,15 +18,30 @@ export class ProductList {
   private productService = inject(ProductService);
 
   products$: Observable<Product[]>;
+  productsNumber$: Observable<number>;
+  mostExpensiveProduct$: Observable<Product>;
 
   constructor() {
     this.products$ = this.productService.products$;
+
+    this.productsNumber$ = this
+                            .products$
+                            .pipe(
+                              map(products => products.length),
+                              startWith(0)
+                            )
+
+    this.mostExpensiveProduct$ = this.productService.mostExpensiveProduct$;
   }
 
   private pageSize = 5;
   protected start = 0;
   protected end = this.pageSize;
   protected pageNumber = 1;
+
+  loadMore() {
+    this.productService.initProducts()
+  }
 
   protected changePage(increment: number) {
     this.pageNumber = this.pageNumber + increment;
@@ -49,6 +65,6 @@ export class ProductList {
 
   reload() {
     this.productService.resetList();
-    this.router.navigateByUrl('/products'); // self navigation to force data update
+    this.resetPagination();
   }
 }
